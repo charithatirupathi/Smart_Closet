@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Closet AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    
+    :root{
+      --bg:#0b1020;        /* deep navy */
+      --panel:#121836;     /* card */
+      --muted:#a7b0d7;     /* text secondary */
+      --text:#f5f7ff;      /* text */
+      --brand:#7c5cff;     /* primary */
+      --brand-2:#39d0ff;   /* accent */
+      --ok:#22c55e;        /* success */
+      --warn:#f59e0b;      /* warning */
+      --danger:#ef4444;    /* danger */
+      --chip:#1c244a;      /* chip bg */
+      --shadow:0 20px 35px rgba(0,0,0,.35), 0 6px 12px rgba(0,0,0,.25);
+      --radius:22px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; background: radial-gradient(1200px 800px at 80% -10%, rgba(60,90,255,.15), transparent 60%),
+                                  radial-gradient(1000px 700px at -10% 30%, rgba(57,208,255,.18), transparent 60%),
+                                  var(--bg);
+      color:var(--text); font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Cantarell,"Helvetica Neue",Arial,"Noto Sans",sans-serif;
+    }
+    header{
+      position:sticky; top:0; z-index:10; backdrop-filter: blur(10px);
+      background:linear-gradient(180deg, rgba(12,17,38,.8), rgba(12,17,38,.35));
+      border-bottom:1px solid rgba(255,255,255,.06);
+    }
+    .container{max-width:1200px; margin:0 auto; padding:24px}
+    .hero{display:flex; align-items:center; gap:20px; padding:10px 0}
+    .logo{width:52px; height:52px; display:grid; place-items:center; border-radius:16px; background:linear-gradient(135deg,var(--brand),var(--brand-2)); box-shadow: var(--shadow)}
+    .title{font-size:clamp(22px,3.2vw,34px); font-weight:800; letter-spacing:.3px}
+    .subtitle{color:var(--muted); margin-top:4px}
+
+    .tabs{display:flex; gap:10px; flex-wrap:wrap; margin-top:14px}
+    .tab{padding:10px 14px; background:var(--chip); color:#dfe5ff; border:1px solid rgba(255,255,255,.08); border-radius:999px; cursor:pointer; transition:.2s}
+    .tab.active{background:linear-gradient(135deg, rgba(124,92,255,.25), rgba(57,208,255,.2)); border-color:rgba(124,92,255,.7)}
+
+    .grid{display:grid; grid-template-columns: 320px 1fr; gap:20px; align-items:start; margin-top:18px}
+    @media (max-width: 920px){ .grid{grid-template-columns:1fr;}}
+
+    .card{background:linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.02)); border:1px solid rgba(255,255,255,.08); border-radius:var(--radius); box-shadow:var(--shadow)}
+    .card .hd{padding:16px 18px; border-bottom:1px solid rgba(255,255,255,.06); display:flex; align-items:center; justify-content:space-between}
+    .card .hd h3{margin:0; font-size:16px}
+    .card .bd{padding:18px}
+
+    .row{display:flex; gap:12px; align-items:center; flex-wrap:wrap}
+    .row > label{min-width:110px; color:var(--muted)}
+    .row input[type="text"], .row select, .row textarea{
+      width:100%; flex:1 1 auto; border-radius:14px; border:1px solid rgba(255,255,255,.12);
+      background:rgba(12,17,38,.45); color:var(--text); padding:10px 12px; outline:none;
+    }
+    .row textarea{min-height:70px; resize:vertical}
+    .chips{display:flex; gap:8px; flex-wrap:wrap}
+    .chip{background:var(--chip); border:1px solid rgba(255,255,255,.08); color:#dfe5ff; padding:7px 10px; border-radius:999px; font-size:12px}
+
+    .btn{padding:10px 14px; border-radius:14px; border:1px solid rgba(255,255,255,.15); background:linear-gradient(135deg,var(--brand),var(--brand-2)); color:#0b1020; font-weight:700; cursor:pointer; box-shadow:var(--shadow); letter-spacing:.25px}
+    .btn.ghost{background:transparent; color:#e8ecff}
+    .btn.danger{background:linear-gradient(135deg, #ff7a7a, #ef4444); color:#1b0e0e}
+    .btn.flat{background:rgba(124,92,255,.25); color:#e8e6ff}
+
+    .closet-grid{display:grid; grid-template-columns: repeat(auto-fill,minmax(180px,1fr)); gap:14px}
+    .item{position:relative; background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.08); border-radius:20px; overflow:hidden}
+    .item img{width:100%; height:170px; object-fit:cover; display:block; background:#0e1330}
+    .item .meta{padding:10px 12px; display:flex; align-items:center; justify-content:space-between; gap:10px}
+    .tag{font-size:11px; padding:6px 8px; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.08); border-radius:999px; color:#e6ebff}
+    .fav{position:absolute; top:10px; right:10px; backdrop-filter: blur(6px); background:rgba(0,0,0,.35); border:1px solid rgba(255,255,255,.18); width:36px; height:36px; border-radius:999px; display:grid; place-items:center; cursor:pointer}
+    .fav.active{background:rgba(255,215,0,.9); color:#1b1400}
+
+    .swatch{width:28px; height:28px; border-radius:7px; border:1px solid rgba(0,0,0,.25); box-shadow: inset 0 0 0 1px rgba(255,255,255,.25)}
+
+    .hint{color:var(--muted); font-size:13px}
+
+    .suggestion{display:grid; grid-template-columns: repeat(auto-fit,minmax(200px,1fr)); gap:14px}
+    .slot{background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.08); border-radius:18px; padding:12px}
+    .slot h4{margin:0 0 8px 0; font-size:13px; color:#c8d2ff}
+    .slot .ph{height:180px; border-radius:12px; overflow:hidden; background:rgba(255,255,255,.04); display:grid; place-items:center; color:#8ea1ff}
+    .slot img{width:100%; height:180px; object-fit:cover}
+
+    .footer{padding:22px; text-align:center; color:var(--muted)}
+
+    .empty{padding:18px; border-radius:16px; background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.08); color:#c6cefb}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container">
+      <div class="hero">
+        <div class="logo">👗</div>
+        <div>
+          <div class="title">Smart Closet <span style="opacity:.75">AI</span></div>
+          <div class="subtitle">Upload your clothes, organize your closet, and let simple AI suggest outfits by color, weather, and occasion.</div>
+          <div class="tabs">
+            <button class="tab active" data-tab="add">➕ Add Item</button>
+            <button class="tab" data-tab="closet">👚 Closet</button>
+            <button class="tab" data-tab="suggest">✨ Suggestions</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="grid">
+      <!-- Left: Add Item / Controls -->
+      <section class="card" id="leftPanel">
+        <div class="hd"><h3 id="panelTitle">Add Clothing Item</h3></div>
+        <div class="bd" id="panelBody">
+          <form id="itemForm">
+            <div class="row">
+              <label>Upload Image</label>
+              <input id="imageInput" type="file" accept="image/*" required />
+            </div>
+            <div class="row">
+              <label>Category</label>
+              <select id="category" required>
+                <option value="top">Top (Shirt/Tee/Kurta)</option>
+                <option value="bottom">Bottom (Jeans/Trousers/Skirt)</option>
+                <option value="footwear">Footwear</option>
+                <option value="layer">Layer (Jacket/Sweater)</option>
+                <option value="accessory">Accessory</option>
+              </select>
+            </div>
+            <div class="row">
+              <label>Occasion</label>
+              <div class="chips">
+                <label class="chip"><input type="checkbox" name="occ" value="casual" checked> Casual</label>
+                <label class="chip"><input type="checkbox" name="occ" value="office"> Office</label>
+                <label class="chip"><input type="checkbox" name="occ" value="party"> Party</label>
+                <label class="chip"><input type="checkbox" name="occ" value="ethnic"> Ethnic</label>
+                <label class="chip"><input type="checkbox" name="occ" value="sports"> Sports</label>
+              </div>
+            </div>
+            <div class="row">
+              <label>Season</label>
+              <select id="season">
+                <option value="all" selected>All</option>
+                <option value="summer">Summer</option>
+                <option value="monsoon">Monsoon</option>
+                <option value="winter">Winter</option>
+              </select>
+            </div>
+            <div class="row">
+              <label>Notes</label>
+              <input id="notes" type="text" placeholder="e.g., linen, slim fit, new" />
+            </div>
+            <div class="row" style="align-items:center">
+              <label>Auto Color</label>
+              <div class="row" style="flex:1">
+                <div id="autoColor" class="swatch" title="Average color from image"></div>
+                <div class="hint">This updates after choosing an image.</div>
+              </div>
+            </div>
+            <div class="row" style="justify-content:flex-end">
+              <button type="submit" class="btn">Add to Closet</button>
+              <button type="button" id="clearAll" class="btn ghost" title="Clear all saved items">Clear All</button>
+            </div>
+          </form>
+
+          <hr style="border:0; border-top:1px solid rgba(255,255,255,.08); margin:18px 0">
+          <div class="row">
+            <label>Export / Import</label>
+            <div class="row" style="flex:1">
+              <button id="exportBtn" class="btn flat">Export JSON</button>
+              <input id="importInput" type="file" accept="application/json" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: Closet / Suggestions -->
+      <section class="card">
+        <div class="hd"><h3 id="rightTitle">Your Closet</h3></div>
+        <div class="bd" id="rightBody">
+          <div id="closetView">
+            <div class="row" style="margin-bottom:12px">
+              <input id="search" type="text" placeholder="Search notes, category…" />
+              <select id="filterOcc">
+                <option value="all">All Occasions</option>
+                <option value="casual">Casual</option>
+                <option value="office">Office</option>
+                <option value="party">Party</option>
+                <option value="ethnic">Ethnic</option>
+                <option value="sports">Sports</option>
+              </select>
+              <select id="filterCat">
+                <option value="all">All Categories</option>
+                <option value="top">Top</option>
+                <option value="bottom">Bottom</option>
+                <option value="footwear">Footwear</option>
+                <option value="layer">Layer</option>
+                <option value="accessory">Accessory</option>
+              </select>
+            </div>
+            <div id="closetGrid" class="closet-grid"></div>
+            <p id="emptyCloset" class="empty" style="display:none">Your closet is empty. Add items on the left! 🎉</p>
+          </div>
+
+          <div id="suggestView" style="display:none">
+            <div class="row" style="margin-bottom:12px">
+              <label>Occasion</label>
+              <select id="sOccasion">
+                <option value="casual">Casual</option>
+                <option value="office">Office</option>
+                <option value="party">Party</option>
+                <option value="ethnic">Ethnic</option>
+                <option value="sports">Sports</option>
+              </select>
+            </div>
+            <div class="row" style="margin-bottom:12px">
+              <label>Weather</label>
+              <select id="sWeather">
+                <option value="summer">Hot / Summer</option>
+                <option value="monsoon">Rainy / Monsoon</option>
+                <option value="winter">Cold / Winter</option>
+              </select>
+            </div>
+            <div class="row" style="margin-bottom:16px">
+              <label>Color Mode</label>
+              <select id="sColorMode">
+                <option value="match">Match (low contrast)</option>
+                <option value="complement">Complementary</option>
+                <option value="analog">Analogous</option>
+                <option value="random">Surprise Me</option>
+              </select>
+            </div>
+            <div class="row" style="justify-content:flex-end; margin-bottom:12px">
+              <button id="suggestBtn" class="btn">Generate Outfit ✨</button>
+            </div>
+
+            <div class="suggestion">
+              <div class="slot"><h4>Top</h4><div class="ph" id="slotTop">Add more tops to improve picks</div></div>
+              <div class="slot"><h4>Bottom</h4><div class="ph" id="slotBottom">Add more bottoms to improve picks</div></div>
+              <div class="slot"><h4>Layer</h4><div class="ph" id="slotLayer">Shown for cold/rainy</div></div>
+              <div class="slot"><h4>Footwear</h4><div class="ph" id="slotFoot">Add some shoes</div></div>
+              <div class="slot"><h4>Accessory</h4><div class="ph" id="slotAcc">Optional bling ✨</div></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="footer">Built for college projects — no server or API keys needed. Everything saves to your browser using LocalStorage.</div>
+  </main>
+
+  <canvas id="hiddenCanvas" width="1" height="1" style="display:none"></canvas>
+
+  <script>
+  // ---------------------- Utilities ----------------------
+  const $ = (sel, root=document) => root.querySelector(sel);
+  const $$ = (sel, root=document) => Array.from(root.querySelectorAll(sel));
+  const storeKey = 'smart-closet-ai-v1';
+
+  const saveData = (arr) => localStorage.setItem(storeKey, JSON.stringify(arr));
+  const loadData = () => {
+    try { return JSON.parse(localStorage.getItem(storeKey)) || []; } catch { return []; }
+  };
+
+  const id = () => Math.random().toString(36).slice(2,9);
+
+  function averageColorFromImage(img){
+    const c = document.getElementById('hiddenCanvas');
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    const w = img.naturalWidth || img.width; const h = img.naturalHeight || img.height;
+    const size = 80; // scale down for speed
+    c.width=size; c.height=size;
+    ctx.drawImage(img,0,0,size,size);
+    const {data} = ctx.getImageData(0,0,size,size);
+    let r=0,g=0,b=0, count=0;
+    for(let i=0;i<data.length;i+=4){
+      const alpha = data[i+3];
+      if(alpha < 10) continue; // skip transparent
+      r+=data[i]; g+=data[i+1]; b+=data[i+2]; count++;
+    }
+    r=Math.round(r/count)||0; g=Math.round(g/count)||0; b=Math.round(b/count)||0;
+    return {r,g,b, hex:rgbToHex(r,g,b), ...rgbToHsl(r,g,b)};
+  }
+
+  function rgbToHex(r,g,b){
+    return '#' + [r,g,b].map(x=>x.toString(16).padStart(2,'0')).join('');
+  }
+  function rgbToHsl(r,g,b){
+    r/=255; g/=255; b/=255;
+    const max=Math.max(r,g,b), min=Math.min(r,g,b);
+    let h,s,l=(max+min)/2;
+    if(max===min){ h=s=0; }
+    else{
+      const d=max-min;
+      s=l>0.5? d/(2-max-min) : d/(max+min);
+      switch(max){
+        case r: h=(g-b)/d + (g<b?6:0); break;
+        case g: h=(b-r)/d + 2; break;
+        case b: h=(r-g)/d + 4; break;
+      }
+      h/=6;
+    }
+    return { h: Math.round(h*360), s: Math.round(s*100), l: Math.round(l*100) };
+  }
+  function hslToRgb(h,s,l){
+    h/=360; s/=100; l/=100;
+    const hue2rgb=(p,q,t)=>{ if(t<0) t+=1; if(t>1) t-=1; if(t<1/6) return p+(q-p)*6*t; if(t<1/2) return q; if(t<2/3) return p+(q-p)*(2/3 - t)*6; return p; };
+    let r,g,b;
+    if(s===0){ r=g=b=l; }
+    else{
+      const q = l < .5 ? l*(1+s) : l + s - l*s;
+      const p = 2*l - q;
+      r = hue2rgb(p,q,h+1/3); g = hue2rgb(p,q,h); b = hue2rgb(p,q,h-1/3);
+    }
+    return { r: Math.round(r*255), g: Math.round(g*255), b: Math.round(b*255) };
+  }
+
+  function hexFromHsl(h,s,l){ const {r,g,b}=hslToRgb(h,s,l); return rgbToHex(r,g,b); }
+  function colorDistance(a,b){ // Euclidean in HSL space with weighted hue
+    const dh = Math.min(Math.abs(a.h-b.h), 360 - Math.abs(a.h-b.h))/180; // wrap-around
+    const ds = (a.s-b.s)/100; const dl = (a.l-b.l)/100;
+    return Math.sqrt(2*dh*dh + ds*ds + dl*dl);
+  }
+  function complement(h){ return (h+180)%360; }
+  function analogs(h){ return [(h+20)%360, (h+340)%360]; }
+
+  // ---------------------- State ----------------------
+  let items = loadData();
+  const imageInput = document.getElementById('imageInput');
+  const autoColor = document.getElementById('autoColor');
+
+  imageInput.addEventListener('change', () => {
+    const file = imageInput.files?.[0]; if(!file) return;
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const avg = averageColorFromImage(img);
+      autoColor.style.background = avg.hex;
+      autoColor.title = `${avg.hex} | H:${avg.h} S:${avg.s} L:${avg.l}`;
+      URL.revokeObjectURL(url);
+    };
+    img.src = url;
+  });
+
+  document.getElementById('itemForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const file = imageInput.files?.[0]; if(!file){ alert('Please add an image'); return; }
+    const cat = document.getElementById('category').value;
+    const season = document.getElementById('season').value;
+    const notes = document.getElementById('notes').value.trim();
+    const occ = $$('input[name="occ"]:checked').map(el=>el.value);
+
+    // Convert to DataURL
+    const dataUrl = await fileToDataURL(file);
+    const img = await loadImage(dataUrl);
+    const avg = averageColorFromImage(img);
+
+    const item = { id:id(), cat, season, notes, occ, fav:false, color:avg, img:dataUrl, created:Date.now() };
+    items.unshift(item); // newest first
+    saveData(items);
+    e.target.reset();
+    autoColor.style.background = 'transparent'; autoColor.title='';
+    renderCloset();
+    setActiveTab('closet');
+  });
+
+  document.getElementById('clearAll').addEventListener('click', () => {
+    if(confirm('Delete ALL items in closet?')){ items=[]; saveData(items); renderCloset(); }
+  });
+
+  document.getElementById('exportBtn').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(items,null,2)], {type:'application/json'});
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'smart-closet.json'; a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href), 1000);
+  });
+  document.getElementById('importInput').addEventListener('change', async (e) => {
+    const file = e.target.files?.[0]; if(!file) return;
+    const text = await file.text();
+    try{ const data = JSON.parse(text); if(Array.isArray(data)){ items = data; saveData(items); renderCloset(); alert('Imported!'); } }
+    catch{ alert('Invalid JSON file'); }
+  });
+
+  // Search / Filter
+  $('#search').addEventListener('input', renderCloset);
+  $('#filterOcc').addEventListener('change', renderCloset);
+  $('#filterCat').addEventListener('change', renderCloset);
+
+  // Tabs
+  $$('.tab').forEach(t=> t.addEventListener('click', () => setActiveTab(t.dataset.tab)) );
+
+  function setActiveTab(name){
+    $$('.tab').forEach(t=>t.classList.toggle('active', t.dataset.tab===name));
+    if(name==='add'){
+      $('#panelTitle').textContent='Add Clothing Item';
+      $('#rightTitle').textContent='Your Closet';
+      $('#suggestView').style.display='none';
+      $('#closetView').style.display='block';
+    } else if(name==='closet'){
+      $('#panelTitle').textContent='Add Clothing Item';
+      $('#rightTitle').textContent='Your Closet';
+      $('#suggestView').style.display='none';
+      $('#closetView').style.display='block';
+    } else {
+      $('#panelTitle').textContent='Controls';
+      $('#rightTitle').textContent='AI Suggestions';
+      $('#suggestView').style.display='block';
+      $('#closetView').style.display='none';
+    }
+  }
+
+  // ---------------------- Closet UI ----------------------
+  function renderCloset(){
+    const grid = $('#closetGrid'); grid.innerHTML='';
+    const q = $('#search').value.toLowerCase();
+    const fOcc = $('#filterOcc').value; const fCat = $('#filterCat').value;
+
+    const list = items.filter(it =>
+      (fCat==='all' || it.cat===fCat) &&
+      (fOcc==='all' || it.occ.includes(fOcc)) &&
+      (q==='' || (it.notes||'').toLowerCase().includes(q) || it.cat.includes(q))
+    );
+
+    $('#emptyCloset').style.display = list.length? 'none':'block';
+
+    list.forEach(it => grid.appendChild(renderItem(it)));
+  }
+
+  function renderItem(it){
+    const div = document.createElement('div'); div.className='item'; div.dataset.id = it.id;
+    div.innerHTML = `
+      <img src="${it.img}" alt="clothing">
+      <button class="fav ${it.fav?'active':''}" title="Toggle favorite">${it.fav?'★':'☆'}</button>
+      <div class="meta">
+        <span class="tag">${cap(it.cat)}</span>
+        <span class="tag" style="display:flex; align-items:center; gap:6px"><span class="swatch" style="width:16px;height:16px;background:${it.color.hex}"></span>${it.color.hex}</span>
+      </div>
+      <div class="meta">
+        <div class="chips" style="flex-wrap:nowrap; overflow:auto; gap:6px; max-width:70%">${it.occ.map(o=>`<span class='tag'>${cap(o)}</span>`).join('')}</div>
+        <div class="row" style="gap:6px">
+          <button class="btn flat" data-act="edit">Edit</button>
+          <button class="btn danger" data-act="del">Delete</button>
+        </div>
+      </div>`;
+
+    $('.fav', div).addEventListener('click', () => { it.fav=!it.fav; saveData(items); renderCloset(); });
+    $('[data-act="del"]', div).addEventListener('click', () => { if(confirm('Delete this item?')){ items = items.filter(x=>x.id!==it.id); saveData(items); renderCloset(); } });
+    $('[data-act="edit"]', div).addEventListener('click', () => editItem(it));
+    return div;
+  }
+
+  function editItem(it){
+    const panel = $('#panelBody');
+    panel.innerHTML = `
+      <div class="row"><strong>Edit Item</strong></div>
+      <div class="row"><label>Category</label>
+        <select id="eCat">
+          <option value="top">Top</option>
+          <option value="bottom">Bottom</option>
+          <option value="footwear">Footwear</option>
+          <option value="layer">Layer</option>
+          <option value="accessory">Accessory</option>
+        </select>
+      </div>
+      <div class="row"><label>Occasion</label>
+        <div class="chips">
+          ${['casual','office','party','ethnic','sports'].map(o=>`<label class='chip'><input type='checkbox' class='eOcc' value='${o}' ${it.occ.includes(o)?'checked':''}> ${cap(o)}</label>`).join('')}
+        </div>
+      </div>
+      <div class="row"><label>Season</label>
+        <select id="eSeason">
+          <option value="all">All</option>
+          <option value="summer">Summer</option>
+          <option value="monsoon">Monsoon</option>
+          <option value="winter">Winter</option>
+        </select>
+      </div>
+      <div class="row"><label>Notes</label><input id="eNotes" type="text"></div>
+      <div class="row" style="align-items:center"><label>Color</label>
+        <div class="row" style="flex:1">
+          <div class="swatch" id="eSw" title="Average color" style="background:${it.color.hex}"></div>
+          <span class="hint">Color is extracted from image. To change, re-upload item.</span>
+        </div>
+      </div>
+      <div class="row" style="justify-content:flex-end">
+        <button class="btn ghost" id="cancelEdit">Cancel</button>
+        <button class="btn" id="saveEdit">Save</button>
+      </div>
+    `;
+    $('#eCat').value = it.cat; $('#eSeason').value = it.season; $('#eNotes').value = it.notes||'';
+    $('#cancelEdit').onclick = ()=> resetAddPanel();
+    $('#saveEdit').onclick = ()=>{
+      it.cat = $('#eCat').value; it.season=$('#eSeason').value; it.notes=$('#eNotes').value.trim();
+      it.occ = $$('.eOcc:checked').map(x=>x.value);
+      saveData(items); resetAddPanel(); renderCloset();
+    };
+  }
+
+  function resetAddPanel(){
+    $('#panelBody').innerHTML = document.getElementById('itemForm').outerHTML;
+    // Re-bind events after resetting
+    document.getElementById('itemForm').addEventListener('submit', async (e)=>{
+      e.preventDefault();
+      const file = $('#panelBody #imageInput').files?.[0]; if(!file){ alert('Please add an image'); return; }
+      const cat = $('#panelBody #category').value;
+      const season = $('#panelBody #season').value;
+      const notes = $('#panelBody #notes').value.trim();
+      const occ = $$('#panelBody input[name="occ"]:checked').map(el=>el.value);
+      const dataUrl = await fileToDataURL(file);
+      const img = await loadImage(dataUrl); const avg = averageColorFromImage(img);
+      const item = { id:id(), cat, season, notes, occ, fav:false, color:avg, img:dataUrl, created:Date.now() };
+      items.unshift(item); saveData(items); renderCloset(); setActiveTab('closet');
+    });
+    $('#panelBody #imageInput').addEventListener('change', () => {
+      const f = $('#panelBody #imageInput').files?.[0]; if(!f) return; const url = URL.createObjectURL(f); const img = new Image();
+      img.onload = ()=>{ const avg=averageColorFromImage(img); $('#panelBody #autoColor').style.background = avg.hex; $('#panelBody #autoColor').title=`${avg.hex} | H:${avg.h} S:${avg.s} L:${avg.l}`; URL.revokeObjectURL(url); };
+      img.src=url;
+    });
+    $('#panelBody #clearAll').addEventListener('click', ()=>{ if(confirm('Delete ALL items in closet?')){ items=[]; saveData(items); renderCloset(); }});
+    $('#panelBody #exportBtn').addEventListener('click', ()=>{
+      const blob = new Blob([JSON.stringify(items,null,2)], {type:'application/json'});
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'smart-closet.json'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href), 1000);
+    });
+    $('#panelBody #importInput').addEventListener('change', async (e)=>{
+      const f = e.target.files?.[0]; if(!f) return; const text = await f.text(); try{ const data = JSON.parse(text); if(Array.isArray(data)){ items = data; saveData(items); renderCloset(); alert('Imported!'); } } catch{ alert('Invalid JSON'); }
+    });
+  }
+
+  function cap(s){ return s.charAt(0).toUpperCase()+s.slice(1); }
+
+  async function fileToDataURL(file){ return new Promise(res=>{ const fr = new FileReader(); fr.onload=()=>res(fr.result); fr.readAsDataURL(file); }); }
+  async function loadImage(src){ return new Promise(res=>{ const im = new Image(); im.onload=()=>res(im); im.src = src; }); }
+
+  // ---------------------- Suggestion Engine ----------------------
+  $('#suggestBtn').addEventListener('click', () => {
+    const occ = $('#sOccasion').value; const w = $('#sWeather').value; const mode = $('#sColorMode').value;
+    const picks = suggestOutfit(occ, w, mode);
+    fillSlot('#slotTop', picks.top);
+    fillSlot('#slotBottom', picks.bottom);
+    fillSlot('#slotLayer', picks.layer);
+    fillSlot('#slotFoot', picks.footwear);
+    fillSlot('#slotAcc', picks.accessory);
+  });
+
+  function fillSlot(sel, item){
+    const el = $(sel);
+    if(!item){ el.innerHTML = '<div class="hint">Not enough items in category</div>'; return; }
+    el.innerHTML = `<img src="${item.img}" alt="picked"><div class="hint" style="margin-top:8px">${cap(item.cat)} • ${item.color.hex} • ${item.occ.map(cap).join(', ')}</div>`;
+  }
+
+  function pickByColor(base, candidates, mode){
+    if(!base || !candidates.length) return null;
+    let scored = candidates.map(c => ({ it:c, score: scoreColor(base.color, c.color, mode) }));
+    scored.sort((a,b)=>a.score-b.score);
+    // prefer favorites slightly
+    scored = scored.map(x => ({...x, score: x.score - (x.it.fav?0.05:0)}));
+    return scored[0]?.it || null;
+  }
+
+  function scoreColor(a,b,mode){
+    if(mode==='random') return Math.random();
+    if(mode==='match') return colorDistance(a,b);
+    if(mode==='complement'){
+      const ch = complement(a.h);
+      const target = {h:ch, s:a.s, l: 55};
+      return colorDistance(target,b);
+    }
+    if(mode==='analog'){
+      const [h1,h2]=analogs(a.h);
+      const d = Math.min(colorDistance({h:h1,s:a.s,l:a.l},b), colorDistance({h:h2,s:a.s,l:a.l},b));
+      return d;
+    }
+    return 1;
+  }
+
+  function suggestOutfit(occasion, weather, mode){
+    const tops = items.filter(i=>i.cat==='top' && i.occ.includes(occasion) && seasonOk(i,weather));
+    const bottoms = items.filter(i=>i.cat==='bottom' && i.occ.includes(occasion) && seasonOk(i,weather));
+    const footwear = items.filter(i=>i.cat==='footwear' && i.occ.includes(occasion) && seasonOk(i,weather));
+    const layers = items.filter(i=>i.cat==='layer' && seasonOk(i,weather));
+    const acc = items.filter(i=>i.cat==='accessory');
+
+    const top = tops.sort((a,b)=> (b.fav - a.fav) || (b.created - a.created))[0] || tops[0];
+    const bottom = pickByColor(top, bottoms, mode) || bottoms[0];
+    const foot = pickByColor(bottom||top, footwear, mode) || footwear[0];
+    const layer = (weather!=='summer') ? pickByColor(top||bottom, layers, 'match') : null;
+    const accessory = acc.sort((a,b)=> (b.fav - a.fav))[0] || null;
+
+    return {top:top||null, bottom:bottom||null, footwear:foot||null, layer:layer||null, accessory:accessory||null};
+  }
+
+  function seasonOk(item, weather){
+    if(item.season==='all') return true;
+    if(weather==='summer') return item.season==='summer';
+    if(weather==='winter') return item.season==='winter' || item.season==='monsoon';
+    if(weather==='monsoon') return item.season==='monsoon' || item.season==='summer';
+    return true;
+  }
+
+  // ---------------------- Init ----------------------
+  renderCloset();
+
+  // Helper: preload demo data if empty (optional, commented)
+  // if(items.length===0){ console.log('Tip: add a few sample items to test suggestions quickly.'); }
+
+  </script>
+</body>
+</html>
